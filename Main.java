@@ -392,20 +392,239 @@ String RST = "\u001B[0m";   // RESET
         }
 
 // ----------------------------------------------------------------------------
-// 1. MÒDUL DE CLIENTS (A implementar en l'Etapa 1 - Tasca 1)
+// 1. MÒDUL DE CLIENTS
 // ----------------------------------------------------------------------------
 
-        void menuClients() {
-            avis("Mòdul de Clients pendent d'implementar (Etapa 1 · Tasca 1).");
+void menuClients() {
+    while (true) {
+        capcalera(GRN, "👥  MÒDUL DE GESTIÓ DE CLIENTS");
+        llistarClients("");
+        nota("Total de clients registrats: " + clientCount + " / " + maxClients);
+
+        opcio("Cercar client per ID, nom, correu o telèfon (INTRO per a tornar)");
+        String entrada = scanner.nextLine().trim();
+        if (entrada.isEmpty()) return;
+
+        // Coincidència exacta amb algun camp del client
+        int idx = -1;
+        for (int i = 0; i < clientCount && idx == -1; i++) {
+            if (entrada.equalsIgnoreCase(clientNoms[i]) || entrada.equalsIgnoreCase(clientEmails[i])
+                    || entrada.equals(clientTelefons[i]) || entrada.equals("" + clientIds[i])
+                    || entrada.equals("#" + clientIds[i])) {
+                idx = i;
+            }
         }
 
+        if (idx != -1) {
+            gestionarClient(idx);
+        } else {
+            titol("COINCIDÈNCIES PARCIALS AMB '" + entrada + "'");
+            llistarClients(entrada);
+            avis("Cap client coincideix exactament amb '" + entrada + "'.");
+            pregunta("Vols donar d'alta un nou client amb aquest nom? [s/N]");
+            String confirmacio = scanner.nextLine().trim().toUpperCase();
+            if (confirmacio.startsWith("S")) donarAltaClient(entrada);
+        }
+    }
+}
+
+// Mostra els clients que contenen el text 'filtre' en algun camp ("" = tots)
+void llistarClients(String filtre) {
+    String[][] files = new String[clientCount][];
+    int n = 0;
+    for (int i = 0; i < clientCount; i++) {
+        String text = "#" + clientIds[i] + " " + clientNoms[i] + " " + clientEmails[i] + " " + clientTelefons[i];
+        if (text.toLowerCase().contains(filtre.toLowerCase())) {
+            String estat = clientActius[i] ? BADGE_ACTIU : BADGE_BAIXA;
+            files[n] = new String[]{"#" + clientIds[i], clientNoms[i], clientEmails[i], clientTelefons[i], estat};
+            n++;
+        }
+    }
+    mostrarTaula(
+            new String[]{"ID", "NOM DEL CLIENT", "CORREU ELECTRÒNIC", "TELÈFON", "ESTAT"},
+            new int[]{6, 24, 26, 12, 10},
+            files,
+            n
+    );
+}
+
+void gestionarClient(int idx) {
+    titol("FITXA DEL CLIENT");
+    dada("ID", "#" + clientIds[idx]);
+    dada("Nom", clientNoms[idx]);
+    dada("Correu", clientEmails[idx]);
+    dada("Telèfon", clientTelefons[idx]);
+    dada("Estat", clientActius[idx] ? BADGE_ACTIU : BADGE_BAIXA);
+
+    titol("HISTORIAL DE COMPRES DE " + clientNoms[idx].toUpperCase());
+    llistarVendes(clientIds[idx], -1, "");
+
+    opcio("Tria una acció [M: Modificar dades, E: Donar de baixa, INTRO: Tornar]");
+    String accio = scanner.nextLine().trim().toUpperCase();
+    switch (accio) {
+        case "M" -> modificarClient(idx);
+        case "E" -> eliminarClient(idx);
+        case "" -> { }
+        default -> avis("Acció no reconeguda. Tornant a la llista de clients.");
+    }
+}
+
+void modificarClient(int idx) {
+    titol("MODIFICACIÓ DEL CLIENT #" + clientIds[idx]);
+    nota("Prem INTRO sense escriure res per a mantindre el valor actual");
+
+    pregunta("Nou nom [" + clientNoms[idx] + "]");
+    String nom = scanner.nextLine().trim();
+    if (nom.length() >= 3) clientNoms[idx] = nom;
+    else if (!nom.isEmpty()) error("El nom ha de contindre almenys 3 caràcters. Es manté l'anterior.");
+
+    pregunta("Nou correu [" + clientEmails[idx] + "]");
+    String email = scanner.nextLine().trim().toLowerCase();
+    if (email.contains("@") && email.contains(".")) clientEmails[idx] = email;
+    else if (!email.isEmpty()) error("Format de correu incorrecte. Es manté l'anterior.");
+
+    pregunta("Nou telèfon [" + clientTelefons[idx] + "]");
+    String telefon = scanner.nextLine().trim();
+    if (!telefon.isEmpty()) clientTelefons[idx] = telefon;
+
+    ok("Dades del client #" + clientIds[idx] + " actualitzades correctament.");
+}
+
+void eliminarClient(int idx) {
+    pregunta("Confirmes que vols donar de baixa el client '" + clientNoms[idx] + "'? [s/N]");
+    String confirmacio = scanner.nextLine().trim().toUpperCase();
+    if (confirmacio.startsWith("S")) {
+        clientActius[idx] = false;
+        ok("Client #" + clientIds[idx] + " donat de baixa correctament.");
+    } else {
+        avis("Operació cancel·lada. No s'han fet canvis.");
+    }
+}
+
+void donarAltaClient(String nom) {
+    if (clientCount >= maxClients) { error("S'ha assolit la capacitat màxima de clients (" + maxClients + ")."); return; }
+
+    titol("REGISTRE DE NOU CLIENT");
+    pregunta("Nom complet del client [" + nom + "]");
+    String nouNom = scanner.nextLine().trim();
+    if (!nouNom.isEmpty()) nom = nouNom;
+    if (nom.length() < 3) { error("El nom ha de contindre almenys 3 caràcters."); return; }
+
+    pregunta("Correu electrònic");
+    String email = scanner.nextLine().trim().toLowerCase();
+    if (!email.contains("@") || !email.contains(".")) { error("Format de correu incorrecte (ha de contindre '@' i '.')."); return; }
+
+    pregunta("Telèfon de contacte");
+    String telefon = scanner.nextLine().trim();
+    // ADAPTACIÓ MÍNIMA: substitueix el 0 pel càlcul de l'ID correlatiu (101 + clientCount)
+    afegirClient(101 + clientCount, nom, email, telefon, true);
+    ok("Client registrat correctament amb l'identificador #" + clientIds[clientCount - 1]);
+}
+
+
+
 // ----------------------------------------------------------------------------
-// 2. MÒDUL DE PRODUCTES I ESTOC (A implementar en l'Etapa 2 - Tasques 5 i 6)
+// 2. MÒDUL DE PRODUCTES I ESTOC
 // ----------------------------------------------------------------------------
 
         void menuProductes() {
-            avis("Mòdul de Productes i Estoc pendent d'implementar (Etapa 2 · Tasques 5 i 6).");
+            while (true) {
+                capcalera(GRN, "📦  MÒDUL DE PRODUCTES I CONTROL D'ESTOC");
+                llistarProductes("");
+                nota("Total d'articles al catàleg: " + producteCount + " / " + maxProductes);
+
+                opcio("Cercar article per ID, nom o categoria (INTRO per a tornar)");
+                String entrada = scanner.nextLine().trim();
+                if (entrada.isEmpty()) return;
+
+                // Coincidència exacta pel nom o per l'identificador (1, 01 o #1)
+                int idx = -1;
+                for (int i = 0; i < producteCount && idx == -1; i++) {
+                    // TODO (1): Comprova si 'entrada' coincideix amb producteNoms[i] (ignorant majúscules),
+                    // o amb "" + producteIds[i], o amb "#" + producteIds[i], o amb "%02d".formatted(producteIds[i]).
+                    // Si coincideix, assigna idx = i;
+                    if (entrada.equalsIgnoreCase(producteNoms[i]) || entrada.equals("" + producteIds[i])
+                            || entrada.equals("#" + producteIds[i]) || entrada.equals("%02d".formatted(producteIds[i]))) {
+                        idx = i;
+                    }
+                }
+
+                if (idx != -1) {
+                    gestionarProducte(idx);
+                } else {
+                    titol("COINCIDÈNCIES PARCIALS AMB '" + entrada + "'");
+                    llistarProductes(entrada);
+                    avis("Cap article coincideix exactament amb '" + entrada + "'.");
+                    pregunta("Vols donar d'alta un nou article amb aquest nom? [s/N]");
+                    String confirmacio = scanner.nextLine().trim().toUpperCase();
+                    if (confirmacio.startsWith("S")) donarAltaProducte(entrada);
+                }
+            }
         }
+
+        // Mostra els productes que contenen el text 'filtre' (ID, nom o categoria). "" = tots
+        void llistarProductes(String filtre) {
+            String[][] files = new String[producteCount][];
+            int n = 0;
+            for (int i = 0; i < producteCount; i++) {
+                String id = "%02d".formatted(producteIds[i]);
+                String text = "#" + producteIds[i] + " " + id + " " + producteNoms[i] + " " + producteCategories[i];
+                if (text.toLowerCase().contains(filtre.toLowerCase())) {
+                    int estoc = producteEstoc[i];
+                    // TODO (2): Calcula el nombre de blocs plens de la barra (de 0 a 10) usant Math.min(10, estoc / 3)
+                    //int plens = 0;
+                    int plens = Math.min(10, estoc / 3);   // Barra de 10 caselles (30 unitats = plena)
+                    String colorBarra = estoc == 0 ? RED : estoc < 10 ? YLW : GRN;
+                    String barra = colorBarra + "[" + "█".repeat(plens) + "░".repeat(10 - plens) + "]" + RST + " %2d un.".formatted(estoc);
+
+                    // TODO (3): Selecciona el badge de disponibilitat segons l'estoc:
+                    // Si estoc > 10 -> BADGE_EN_ESTOC; si estoc > 0 -> BADGE_BAIX; sinó -> BADGE_ESGOTAT
+                    //String disponibilitat = BADGE_EN_ESTOC;
+                    String disponibilitat = estoc > 10 ? BADGE_EN_ESTOC : estoc > 0 ? BADGE_BAIX : BADGE_ESGOTAT;
+
+                    files[n] = new String[]{id, producteNoms[i], producteCategories[i], "%8.2f €".formatted(productePreus[i]), barra, disponibilitat};
+                    n++;
+                }
+            }
+            mostrarTaula(new String[]{"ID", "NOM PRODUCTE", "CATEGORIA", "PREU UNIT.", "NIVELL D'ESTOC", "DISPONIBILITAT"},
+                    new int[]{4, 25, 14, 12, 21, 16}, files, n);
+        }
+
+        void gestionarProducte(int idx) {
+            titol("FITXA DE L'ARTICLE");
+            dada("ID", "#" + producteIds[idx]);
+            dada("Nom", producteNoms[idx]);
+            dada("Categoria", producteCategories[idx]);
+            dada("Preu", "%.2f €".formatted(productePreus[idx]));
+            dada("Estoc", producteEstoc[idx] + " un.");
+
+            titol("HISTORIAL DE VENDES DE '" + producteNoms[idx].toUpperCase() + "'");
+            llistarVendes(-1, producteIds[idx], "");
+
+            opcio("Tria una acció [M: Modificar dades, R: Reposar estoc, E: Eliminar del catàleg, INTRO: Tornar]");
+            String accio = scanner.nextLine().trim().toUpperCase();
+            // TODO (4): Completa el switch(accio) perquè:
+            // - "M" cride a modificarProducte(idx)
+            // - "R" cride a reposarEstoc(idx)
+            // - "E" cride a eliminarProducte(idx)
+            // - "" no faça res
+            // - default mostre avis("Acció no reconeguda. Tornant al catàleg de productes.")
+            switch (accio) {
+                case "M" -> modificarProducte(idx);
+                case "R" -> reposarEstoc(idx);
+                case "E" -> eliminarProducte(idx);
+                case "" -> { }
+                default -> avis("Acció no reconeguda. Tornant al catàleg de productes.");
+            }
+        }
+
+        // Mètodes provisionals que completarà la Tasca 6:
+        void modificarProducte(int idx) { avis("Pendent de la Tasca 6."); }
+        void reposarEstoc(int idx)      { avis("Pendent de la Tasca 6."); }
+        void eliminarProducte(int idx)   { avis("Pendent de la Tasca 6."); }
+        void donarAltaProducte(String nom) { avis("Pendent de la Tasca 6."); }
+
+
 
 // ----------------------------------------------------------------------------
 // 3. MÒDUL DE VENDES (A implementar en l'Etapa 3 - Tasques 9 a 12)
