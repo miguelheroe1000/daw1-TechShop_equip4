@@ -619,10 +619,10 @@ void donarAltaClient(String nom) {
         }
 
         // Mètodes provisionals que completarà la Tasca 6:
-        void modificarProducte(int idx) { avis("Pendent de la Tasca 6."); }
-        void reposarEstoc(int idx)      { avis("Pendent de la Tasca 6."); }
-        void eliminarProducte(int idx)   { avis("Pendent de la Tasca 6."); }
-        void donarAltaProducte(String nom) { avis("Pendent de la Tasca 6."); }
+       //void modificarProducte(int idx) { avis("Pendent de la Tasca 6."); }
+        //void reposarEstoc(int idx)      { avis("Pendent de la Tasca 6."); }
+        //void eliminarProducte(int idx)   { avis("Pendent de la Tasca 6."); }
+        //void donarAltaProducte(String nom) { avis("Pendent de la Tasca 6."); }
 
 
 
